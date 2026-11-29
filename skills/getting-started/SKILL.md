@@ -1,6 +1,6 @@
 ---
 name: pixi-vn-spine
-description: Entry point for @drincs/pixi-vn-spine, the Spine 2D integration for Pixi'VN. Use when a Pixi'VN project needs to install the package, register it in main.ts, load Spine skeleton/atlas assets, show a `Spine` component on the canvas, switch skins, play/queue/sequence animations on tracks, clear tracks, combine Spine with `canvas.animate`, or restore Spine state from a save. For ink hashtag commands (`# show spine`, `# play ... on spine`), load `pixi-vn-spine-ink` too.
+description: Entry point for @drincs/pixi-vn-spine, the Spine 2D integration for Pixi'VN. Use when a Pixi'VN project needs to install the package, register it in main.ts, load Spine skeleton/atlas assets, show a `Spine` component on the canvas, switch skins, play/queue/sequence animations on tracks, clear tracks, combine Spine with `canvas.animate`, or restore Spine state from a save. For ink hashtag commands (`# show spine`, `# play ... on spine`), load `pixi-vn-spine-ink` too. Installation and the required main.ts import are in its setup.md file; check your work with the core Vite endpoints and the window.pixiVN testing bridge.
 ---
 
 # Pixi'VN Spine 2D
@@ -22,35 +22,15 @@ For the base engine (canvas, assets, labels), use the `pixi-vn` skill set
 | Install, register, show and animate Spine from TypeScript | **pixi-vn-spine** (this skill) |
 | Use Spine from ink scripts via hashtag commands | [pixi-vn-spine-ink](../ink/SKILL.md) |
 
-## Installation
+## Setup
 
-In a project created with `create-pixi-vn`, use `npm create pixi-vn@latest add spine2d` (adds the dependency and the setup below). Otherwise install manually:
+Most projects are created with `npm create pixi-vn@latest`; `npm create pixi-vn@latest add spine2d`
+adds this package already wired up, and the project's own `AGENTS.md`/README describes its folders —
+read that first. Installation, peer dependencies and the **required side-effect import in
+`main.ts`** are in **`setup.md`** (in this skill folder): read it to add the package by hand or when a
+save with a `Spine` element fails to load.
 
-```npm
-npm install @drincs/pixi-vn-spine
-```
 
-Peer dependencies: `@drincs/pixi-vn` (>= 1.5.13), `@esotericsoftware/spine-core` and
-`@esotericsoftware/spine-pixi-v8` (^4.3.9). `@drincs/pixi-vn-ink` and `zod` are only needed for the
-ink integration.
-
-### Required: import the package in the entry file
-
-Importing `@drincs/pixi-vn-spine` registers `Spine` in Pixi'VN's `RegisteredCanvasComponents` and
-installs a `Game.addOnPreContinue` hook. Both are side effects of evaluating the module. If the
-package is only imported inside lazily loaded code (code-split routes, dynamically imported labels),
-a save that contains a `Spine` element can be loaded **before** registration happens, and restoring
-it fails because `"Spine"` is unknown. Always add a side-effect import at the top of `main.ts`,
-before `Game.init`:
-
-```ts title="main.ts"
-import "@drincs/pixi-vn-spine";
-import { Game } from "@drincs/pixi-vn";
-
-Game.init(body, {
-    // ...
-});
-```
 
 ## Exports
 
@@ -268,12 +248,26 @@ the other Pixi'VN canvas components. Restoring:
 3. Applies the skin and the container props.
 4. Replays the sequences and track animations.
 
-This requires the entry-file side-effect import described above.
+This requires the entry-file side-effect import described in `setup.md`.
+
+## Check your work
+
+The package has no Vite endpoints or testing bridge of its own; use the core ones (see the core
+`pixi-vn` skill):
+
+- **Asset aliases:** `GET /__pixi-vn/assets/manifest` on the running dev server (or the generated
+  `assetAliasIds` in the core keys file) lists the skeleton and atlas aliases you can pass to
+  `Spine`. With ink, `GET /__pixi-vn-ink/hashtag-commands` lists the registered Spine commands.
+- **Running game:** `window.pixiVN` (the core `Game.testing` bridge) drives the story to the step that
+  shows the component; `(await window.pixiVN.Game.exportGameState()).canvasData.elements[alias]` shows its
+  saved memory (skin, track animations, sequences) — the state that will be restored from a save.
+- **What it looks like:** take a screenshot (e.g. Chrome DevTools MCP `take_screenshot`) and check the
+  console for Spine parsing errors (runtime/export version mismatch, missing animation or skin names).
 
 ## Gotchas
 
 - Forgetting `import "@drincs/pixi-vn-spine"` in `main.ts`: loading a save fails when the first
-  import of the package happens lazily.
+  import of the package happens lazily (see `setup.md`).
 - Building `Spine` before `Assets.load([...skeleton, atlas])` has resolved: construction fails.
 - Calling `addAnimation` without `trackIndex`: the animation goes on a new layered track instead of
   being queued (see above).
