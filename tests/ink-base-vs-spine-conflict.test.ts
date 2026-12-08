@@ -21,11 +21,13 @@ vi.mock("@drincs/pixi-vn-json/actions", async (importOriginal) => {
 });
 
 vi.mock("@drincs/pixi-vn/canvas", () => ({
-    removeWithDissolve: vi.fn(),
-    removeWithFade: vi.fn(),
-    moveOut: vi.fn(),
-    zoomOut: vi.fn(),
-    pushOut: vi.fn(),
+    transitions: {
+        removeWithDissolve: vi.fn(),
+        removeWithFade: vi.fn(),
+        moveOut: vi.fn(),
+        zoomOut: vi.fn(),
+        pushOut: vi.fn(),
+    },
 }));
 
 const step = {} as unknown as PixiVNJsonLabelStep;

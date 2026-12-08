@@ -11,13 +11,7 @@ import {
 } from "@drincs/pixi-vn-json/actions";
 import { Spine } from "@drincs/pixi-vn-spine";
 import type { SpineOptions } from "@drincs/pixi-vn-spine";
-import {
-    moveOut,
-    pushOut,
-    removeWithDissolve,
-    removeWithFade,
-    zoomOut,
-} from "@drincs/pixi-vn/canvas";
+import { transitions } from "@drincs/pixi-vn/canvas";
 import { z } from "zod";
 
 /**
@@ -40,15 +34,15 @@ function executeExitTransition(
 ): string[] | undefined {
     switch (transitionType) {
         case "dissolve":
-            return removeWithDissolve(alias, props);
+            return transitions.removeWithDissolve(alias, props);
         case "fade":
-            return removeWithFade(alias, props);
+            return transitions.removeWithFade(alias, props);
         case "moveout":
-            return moveOut(alias, props);
+            return transitions.moveOut(alias, props);
         case "zoomout":
-            return zoomOut(alias, props);
+            return transitions.zoomOut(alias, props);
         case "pushout":
-            return pushOut(alias, props);
+            return transitions.pushOut(alias, props);
     }
 }
 
