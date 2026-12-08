@@ -332,7 +332,7 @@ export default class Spine
     playSequence(
         sequence: ([string, SpineSequenceOptions] | string)[],
         options: SpineSequencePlaybackOptions = {},
-    ) {
+    ): ReturnType<typeof timeline> {
         try {
             sequence = createExportableElement(sequence);
         } catch (e) {
@@ -363,7 +363,7 @@ export default class Spine
     private setTrackSequence(
         sequence: ([string, SpineSequenceOptions] | string)[],
         options: SpineSequencePlaybackOptions & { completeOnContinue: boolean; trackIndex: number },
-    ) {
+    ): ReturnType<typeof timeline> {
         const { trackIndex, completeOnContinue, loop, loopDelay, repeat, repeatDelay, repeatType, delay = 0, duration } =
             options;
         const steps: (

@@ -14,7 +14,7 @@
  * intersections correctly, so every inherited property (`skeleton`, `atlas`, the `ContainerOptions`
  * fields, ...) comes through.
  *
- * Run via `npm run generate-spine-options-schema`; re-run whenever `SpineOptions` (or the
+ * Run via `bun run generate-spine-options-schema`; re-run whenever `SpineOptions` (or the
  * `@drincs/pixi-vn`/`@esotericsoftware/spine-pixi-v8` types it derives from) changes.
  */
 

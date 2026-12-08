@@ -30,12 +30,15 @@ jobs:
         node-version: ["20.19.0", "22.18.0", "24"]
     steps:
       - uses: actions/checkout@v3
+      - name: setup bun
+        uses: oven-sh/setup-bun@v2
+
       - uses: actions/setup-node@v3
         with:
           node-version: ${{ matrix.node-version }}
       - run: npm install -g npm@11
-      - run: npm ci --workspaces=false
-      - run: npm test
+      - run: bun install --frozen-lockfile
+      - run: bun run test
 
   publish-npm:
     name: Publish to NPM
@@ -44,12 +47,15 @@ jobs:
     if: github.event_name == 'push'
     steps:
       - uses: actions/checkout@v3
+      - name: setup bun
+        uses: oven-sh/setup-bun@v2
+
       - uses: actions/setup-node@v3
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
-      - run: npm ci --workspaces=false
-      - run: npm run build
+      - run: bun install --frozen-lockfile
+      - run: bun run build
       - run: npm publish -f
         env:
           NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
@@ -118,16 +124,19 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v3
 
+      - name: setup bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Setup Node
         uses: actions/setup-node@v3
         with:
           node-version: 24
 
       - name: Install deps
-        run: npm ci --workspaces=false
+        run: bun install --frozen-lockfile
 
       - name: Generate docs
-        run: npm run docs
+        run: bun run docs
 
       - name: Check generated docs
         run: test -n "$(find doc -type f -print -quit)"
