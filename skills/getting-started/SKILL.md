@@ -30,8 +30,6 @@ read that first. Installation, peer dependencies and the **required side-effect 
 `main.ts`** are in **`setup.md`** (in this skill folder): read it to add the package by hand or when a
 save with a `Spine` element fails to load.
 
-
-
 ## Exports
 
 | Entry point | Exports |
@@ -164,16 +162,15 @@ When this flag is true, the track is registered for clearing: on the next narrat
 so a one-shot animation started in one step does not keep running into the next.
 
 - `setAnimation` and `playSequence`: default `true`.
-- `addAnimation`: only applies when you pass `completeOnContinue: true` explicitly (its JSDoc says
-  `@default true`, but the code treats a missing value as false).
+- `addAnimation`: only applies when you pass `completeOnContinue: true` explicitly.
 
 Pass `completeOnContinue: false` to keep an animation running across steps (for example a looping
 idle that should persist).
 
 ### Sequences
 
-`playSequence` plays several animations one after another on a single track. It uses the Anime.js timeline from
-`@drincs/pixi-vn/animejs` and requires Pixi’VN 1.10 or later.
+`playSequence` plays several animations one after another on a single track. It requires Pixi’VN
+1.10 or later.
 
 ```ts
 spine.playSequence(
@@ -189,10 +186,10 @@ spine.playSequence(
   `delay` are in seconds. Without `duration`, the animation's own length is used.
 - Options: `SpineSequencePlaybackOptions` (`loop`, `loopDelay`, `delay`, `duration`), plus `trackIndex` (default: a new track) and
   `completeOnContinue` (default `true`).
-- The track is cleared before the sequence starts and again when the timeline ends.
+- The track is cleared before the sequence starts and again when the sequence ends.
 - Unknown animation names are skipped with a warning.
-- The returned Anime.js timeline supports `await` and uses milliseconds for `seek()`.
-  Its controls operate on the sequence schedule. Use `clearTrack()` to stop both the schedule and the skeletal animation.
+- The returned value can be awaited to wait for the sequence to finish. Use `clearTrack()` to stop
+  a sequence.
 - Active sequences are saved and restarted when the game is loaded. Their entries and options must therefore
   be serializable. Do not use callbacks in them.
 
@@ -236,16 +233,11 @@ ticker, for example when a button is pressed.
 
 ## Saves and memory
 
-`Spine` implements Pixi'VN's `CanvasBaseItem<SpineMemory>`. Its memory stores the skeleton/atlas
-aliases, `darkTint`, container and positioning props, `currentSkin`, the animation on each track
-(name, loop, delay) and any running `playSequence` timelines. Listeners added with `spine.on(...)`
-are tracked by Pixi'VN's `ListenerExtension`, so they follow the same save rules as listeners on
-the other Pixi'VN canvas components. Restoring:
-
-1. Loads the skeleton and atlas assets.
-2. Rebuilds the component.
-3. Applies the skin and the container props.
-4. Replays the sequences and track animations.
+`Spine` is saved and restored with the game like the other Pixi'VN canvas components: its
+skeleton/atlas aliases, `darkTint`, position and container props, current skin, the animation on
+each track and any running `playSequence` sequences are restored when a save is loaded. Listeners
+added with `spine.on(...)` follow the same save rules as listeners on the other Pixi'VN canvas
+components.
 
 This requires the entry-file side-effect import described in `setup.md`.
 
