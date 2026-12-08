@@ -1,5 +1,6 @@
 import type SpineOptions from "@/interfaces/SpineOptions";
 import type SpineSequenceOptions from "@/interfaces/SpineSequenceOptions";
+import type { SpineSequencePlaybackOptions } from "@/interfaces/SpineSequenceOptions";
 import type TrackMemory from "@/interfaces/TrackMemory";
 import type {
     AdditionalPositionsExtensionProps,
@@ -8,7 +9,6 @@ import type {
     ListenerExtensionMemory,
 } from "@drincs/pixi-vn";
 import type { SpineOptions as SpineOptionsCore } from "@drincs/pixi-vn-spine/core";
-import type { SequenceOptions } from "motion";
 
 interface MemoryCore
     extends Omit<
@@ -73,7 +73,7 @@ export default interface SpineMemory
     sequenceTimelines: {
         [track: number]: {
             sequence: ([string, SpineSequenceOptions] | string)[];
-            options: SequenceOptions & { completeOnContinue?: boolean };
+            options: SpineSequencePlaybackOptions;
         };
     };
 }

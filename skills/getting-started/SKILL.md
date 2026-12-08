@@ -172,9 +172,8 @@ idle that should persist).
 
 ### Sequences
 
-`playSequence` plays several animations one after another on a single track. It is driven by a
-`motion` timeline, so it accepts motion sequence options such as `repeat`, `repeatDelay` and
-`repeatType`:
+`playSequence` plays several animations one after another on a single track. It uses the Anime.js timeline from
+`@drincs/pixi-vn/animejs` and requires Pixi’VN 1.10 or later.
 
 ```ts
 spine.playSequence(
@@ -182,19 +181,19 @@ spine.playSequence(
         ["idle", { loop: true, duration: 0.5 }], // [animationName, SpineSequenceOptions]
         "jump", // name only: plays for the animation's own duration
     ],
-    { repeat: Infinity },
+    { loop: true },
 );
 ```
 
 - Each entry is either an animation name or `[name, { duration?, loop?, delay? }]`. `duration` and
   `delay` are in seconds. Without `duration`, the animation's own length is used.
-- Options: motion `SequenceOptions`, plus `trackIndex` (default: a new track) and
+- Options: `SpineSequencePlaybackOptions` (`loop`, `loopDelay`, `delay`, `duration`), plus `trackIndex` (default: a new track) and
   `completeOnContinue` (default `true`).
 - The track is cleared before the sequence starts and again when the timeline ends.
 - Unknown animation names are skipped with a warning.
-- The return value is the motion timeline controls without `pause`, so `await` works and so does
-  `.stop()`.
-- Sequences are saved and resumed when the game is loaded. Their entries and options must therefore
+- The returned Anime.js timeline supports `await` and uses milliseconds for `seek()`.
+  Its controls operate on the sequence schedule. Use `clearTrack()` to stop both the schedule and the skeletal animation.
+- Active sequences are saved and restarted when the game is loaded. Their entries and options must therefore
   be serializable. Do not use callbacks in them.
 
 ### Clearing
@@ -206,7 +205,7 @@ spine.clearTracks(); // stop every track and every running sequence
 
 Both leave the skeleton in its current pose. They do not reset to the setup pose.
 
-## Combining with Pixi'VN motion animations
+## Combining with Pixi'VN canvas animations
 
 `Spine` supports `canvas.animate` like any other component, so a skeletal animation (e.g. `walk`) can
 be combined with movement on the canvas:
@@ -228,7 +227,7 @@ canvas.animate(
         [{ xAlign: 0 }, { duration: 1, ease: "linear" }],
         [{ scaleX: 1 }, { duration: 0.2 }],
     ],
-    { repeat: Infinity },
+    { loop: true },
 );
 ```
 

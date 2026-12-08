@@ -35,7 +35,7 @@ export const motionLabel = newLabel("motion", [
                 [{ xAlign: 0 }, { duration: 1, ease: "linear" }],
                 [{ scaleX: 1 }, { duration: 0.2 }],
             ],
-            { repeat: Infinity },
+            { loop: true },
         );
     },
     () => {}
@@ -72,7 +72,7 @@ export const sequenceLabel = newLabel("sequence", [
             yAlign: 1,
         });
         spine.playSequence([["idle", { loop: true, duration: 0.5 }], "jump"], {
-            repeat: Infinity,
+            loop: true,
         });
         canvas.add("spine", spine);
     },

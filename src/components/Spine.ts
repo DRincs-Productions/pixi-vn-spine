@@ -1,4 +1,4 @@
-import type { SpineMemory, SpineOptions, SpineSequenceOptions, TrackMemory } from "@/interfaces";
+import type { SpineMemory, SpineOptions, SpineSequenceOptions, SpineSequencePlaybackOptions, TrackMemory } from "@/interfaces";
 import { CompleteOnContinueTracks } from "@/memory/CompleteOnContinueTracks";
 import { logger } from "@/utils/log-utility";
 import { getSuperPivot } from "@/utils/props-utility";
@@ -17,8 +17,7 @@ import {
     setMemoryContainer,
 } from "@drincs/pixi-vn";
 import { Spine as CoreSpine } from "@drincs/pixi-vn-spine/core";
-import { type SegmentOptions, timeline } from "@drincs/pixi-vn/motion";
-import type { AnimationPlaybackControlsWithThen, SequenceOptions } from "motion";
+import { timeline, type TimelineStep } from "@drincs/pixi-vn/animejs";
 import type {
     ContainerChild,
     ContainerEvents,
@@ -129,8 +128,8 @@ export default class Spine
     private sequenceTimelines: {
         [track: number]: {
             sequence: ([string, SpineSequenceOptions] | string)[];
-            options: SequenceOptions & { completeOnContinue?: boolean };
-            timeline: AnimationPlaybackControlsWithThen;
+            options: SpineSequencePlaybackOptions;
+            timeline: ReturnType<typeof timeline>;
         };
     } = {};
     get memory(): SpineMemory {
@@ -315,13 +314,13 @@ export default class Spine
         return this.state.addAnimation(trackIndex, animationName, loop, milliDelay);
     }
     /**
-     * Plays a sequence of animations on a track, one after another, driven by a `motion` timeline. Any
+     * Plays a sequence of animations on a track, one after another, driven by an Anime.js timeline. Any
      * animation currently playing on the track is cleared first. The sequence is tracked in
      * {@link sequenceTimelines} (and thus included in {@link memory}) until it completes, at which point
      * the track is cleared automatically.
-     * @param sequence The sequence of animations to play, with their respective options. Corresponds to the motion sequence settings: https://motion.dev/docs/animate#timeline-sequences
+     * @param sequence Animation names and per-entry durations and delays in seconds.
      * @param options Additional options for playing the track.
-     * @returns The `motion` timeline controls for the sequence (without `pause`, since pausing is not supported).
+     * @returns The Anime.js timeline. Its controls use milliseconds and only control the sequence scheduler.
      * @example
      * ```ts
      * spine.playSequence([
@@ -332,18 +331,8 @@ export default class Spine
      */
     playSequence(
         sequence: ([string, SpineSequenceOptions] | string)[],
-        options: SequenceOptions & {
-            /**
-             * If true, the animation will be completed before the next step.
-             * @default true
-             */
-            completeOnContinue?: boolean;
-            /**
-             * The track index to play the animation on.
-             */
-            trackIndex?: number;
-        } = {},
-    ): Omit<AnimationPlaybackControlsWithThen, "pause"> {
+        options: SpineSequencePlaybackOptions = {},
+    ) {
         try {
             sequence = createExportableElement(sequence);
         } catch (e) {
@@ -358,63 +347,64 @@ export default class Spine
         }
         const { trackIndex = this.state.tracks.length, completeOnContinue = true } = options;
         this.clearTrack(trackIndex);
-        const timeline = this.setTrackSequence(sequence, {
+        const timelineControls = this.setTrackSequence(sequence, {
             ...options,
             trackIndex,
             completeOnContinue,
         });
-        timeline.then(() => this.clearTrack(trackIndex));
         this.sequenceTimelines[trackIndex] = {
             sequence,
             options,
-            timeline,
+            timeline: timelineControls,
         };
-        return timeline;
+        timelineControls.play();
+        return timelineControls;
     }
-    /**
-     * Builds and starts the `motion` timeline backing {@link playSequence}: each sequence entry becomes a
-     * timeline segment whose `onPlay` calls {@link addAnimation} for the corresponding animation, using
-     * the animation's own duration when no explicit `duration` is given. Entries whose animation is not
-     * found on the skeleton are skipped (with a warning).
-     */
     private setTrackSequence(
         sequence: ([string, SpineSequenceOptions] | string)[],
-        options: SequenceOptions & { completeOnContinue: boolean; trackIndex: number },
+        options: SpineSequencePlaybackOptions & { completeOnContinue: boolean; trackIndex: number },
     ) {
-        const { completeOnContinue, trackIndex, ...rest } = options;
-        const results: SegmentOptions[] = [];
-        sequence.forEach((item) => {
-            if (typeof item === "string") {
-                item = [item, {}];
+        const { trackIndex, completeOnContinue, loop, loopDelay, repeat, repeatDelay, repeatType, delay = 0, duration } =
+            options;
+        const steps: (
+            | { call: () => void; position: number }
+            | { timer: { duration: number }; position: number }
+        )[] = [];
+        let position = 0;
+        for (const item of sequence) {
+            const [name, entry] = typeof item === "string" ? [item, {} as SpineSequenceOptions] : item;
+            const animation = this.skeleton.data.findAnimation(name);
+            if (!animation) {
+                logger.warn(`Animation ${name} not found in skeleton ${this.skeletonAlias}`);
+                continue;
             }
-            const [currentAnimationName, animOptions] = item;
-            const currentAnimation = this.skeleton.data.findAnimation(currentAnimationName);
-            if (!currentAnimation) {
-                logger.warn(
-                    `Animation ${currentAnimationName} not found in skeleton ${this.skeletonAlias}`,
-                );
-                return;
-            }
-            const {
-                loop,
-                delay,
-                duration = currentAnimation.duration ? currentAnimation.duration / 1000 : undefined,
-                ...rest
-            } = animOptions || {};
-
-            results.push({
-                ...rest,
-                delay: delay,
-                duration: duration,
-                onPlay: () =>
-                    this.addAnimation(currentAnimationName, {
-                        ...animOptions,
-                        trackIndex,
-                        completeOnContinue,
-                    }),
-            });
+            const { duration = animation.duration, delay = 0, loop } = entry;
+            position += Math.max(0, delay * 1000);
+            steps.push(
+                { call: () => this.setAnimation(name, { trackIndex, completeOnContinue, loop }), position },
+                { timer: { duration: Math.max(0, duration * 1000) }, position },
+            );
+            position += Math.max(0, duration * 1000);
+        }
+        const scale = duration === undefined || position === 0 ? 1 : (duration * 1000) / position;
+        const scaledSteps: TimelineStep[] = steps.map((step) =>
+            "timer" in step
+                ? { timer: { duration: step.timer.duration * scale }, position: step.position * scale }
+                : { call: step.call, position: step.position * scale },
+        );
+        const controls = timeline(scaledSteps, {
+            autoplay: false,
+            delay: delay * 1000,
+            loop: loop ?? repeat,
+            loopDelay: (loopDelay ?? repeatDelay ?? 0) * 1000,
+            alternate: repeatType === "reverse" || repeatType === "mirror",
+            onComplete: () => {
+                if (this.sequenceTimelines[trackIndex]?.timeline === controls) {
+                    this.clearTrack(trackIndex);
+                }
+            },
         });
-        return timeline(results, { ...rest });
+        return controls;
     }
     /**
      * Removes all animations from all tracks, stopping any running {@link playSequence} timelines, and
@@ -422,7 +412,7 @@ export default class Spine
      */
     clearTracks() {
         Object.values(this.sequenceTimelines).forEach(({ timeline }) => {
-            timeline.stop();
+            timeline.cancel();
         });
         this.sequenceTimelines = {};
         this.state.clearTracks();
@@ -433,7 +423,7 @@ export default class Spine
      * @param trackIndex The track index to clear.
      */
     clearTrack(trackIndex: number) {
-        this.sequenceTimelines[trackIndex]?.timeline.stop();
+        this.sequenceTimelines[trackIndex]?.timeline.cancel();
         delete this.sequenceTimelines[trackIndex];
         this.state.clearTrack(trackIndex);
     }
