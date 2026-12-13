@@ -90,5 +90,5 @@ npx skills@latest add DRincs-Productions/pixi-vn-spine@latest --skill '*' --agen
 
 Available skills:
 
-- `pixi-vn-spine` — the entry point: installation, registering the package in the main file, loading skeleton/atlas assets, the `Spine` component, skins, animations, tracks, sequences and saves
-- `pixi-vn-spine-ink` — the ink hashtag commands (`# show spine`, `# edit spine`, `# remove spine`, `# change skin … on spine`, `# play … on spine`, `# clear tracks on spine`) enabled by `createSpineHandler`
+- [pixi-vn-spine](skills/getting-started/SKILL.md) — the entry point: installation, registering the package in the main file, loading skeleton/atlas assets, the `Spine` component, skins, animations, tracks, sequences and saves
+- [pixi-vn-spine-ink](skills/ink/SKILL.md) — the ink hashtag commands (`# show spine`, `# edit spine`, `# remove spine`, `# change skin … on spine`, `# play … on spine`, `# clear tracks on spine`) enabled by `createSpineHandler`
